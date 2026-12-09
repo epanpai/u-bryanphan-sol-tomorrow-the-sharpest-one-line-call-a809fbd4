@@ -16,6 +16,7 @@ run writes byte-identical output.
 """
 
 import os
+import re
 import sys
 
 # Final entry (155 characters): exact level ($59.87), exact day
@@ -41,6 +42,15 @@ def validate(text: str) -> str:
     if len(text) > LIMIT:
         raise ValueError(f"entry is {len(text)} characters, over {LIMIT}")
     text.encode("utf-8")  # raises if not encodable as UTF-8
+    # The brief, checked in code: one sentence (a single terminal
+    # period; "Dec." abbreviations aside), an exact SOL/USD level,
+    # and the day named outright.
+    if not text.endswith(".") or ". " in text.replace("Dec. ", ""):
+        raise ValueError("entry must be exactly one sentence")
+    if not re.search(r"\$\d+\.\d{2}\b", text):
+        raise ValueError("entry must name an exact dollar level")
+    if "Thursday, Dec. 10" not in text:
+        raise ValueError("entry must name the day it calls")
     return text
 
 
